@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="th">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>JFET Analyzer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>JFET Analyzer</h1>
+            <p class="subtitle">N-channel JFET — Transfer Characteristic (Shockley) + Self-Bias DC
+            <br>หน่วย: mA, kΩ, V (กำหนด VP = VGS(off) &lt; 0)</p>
+        </header>
+
+        {% if errors %}
+        <div class="errors" role="alert">
+            <strong>พบข้อผิดพลาด:</strong>
+            <ul>
+                {% for error in errors %}
+                <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <form method="post" action="/calculate" class="card form-card">
+            <h2>ค่าวงจรที่ต้องการคำนวณ</h2>
+            <div class="form-grid">
+                {% for name, label, unit, placeholder in fields %}
+                <div class="field">
+                    <label for="{{ name }}">{{ label }}</label>
+                    <div class="input-row">
+                        <input type="text" id="{{ name }}" name="{{ name }}"
+                               value="{{ form[name] }}" placeholder="{{ placeholder }}"
+                               inputmode="decimal" autocomplete="off">
+                        <span class="unit">{{ unit }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <button type="submit" class="btn-calculate">Calculate</button>
+            <p class="hint">* Transfer sweep: VGS จาก VP ถึง 0 V (step 0.5 V)</p>
+        </form>
+
+        {% if qpoint_status == 'warning' %}
+        <div class="warnings" role="alert">
+            <strong>คำเตือน — model not applicable:</strong>
+            <div>{{ qpoint_message }}</div>
+        </div>
+        {% endif %}
+
+        {% if qpoint_rows %}
+        <div class="card results-card">
+            <h2>DC Bias Results (Q-Point) — Self-Bias</h2>
+            <table class="results">
+                <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
+                <tbody>
+                {% for label, value in qpoint_rows %}
+                    <tr><td>{{ label }}</td><td>{{ value }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% if qpoint_status == 'valid' %}
+            <p class="hint ok">{{ qpoint_message }}</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if plot_url %}
+        <div class="card">
+            <h2>Transfer Characteristic (ID vs VGS)</h2>
+            <div class="plot-wrap">
+                <img src="{{ plot_url }}?v={{ range(1, 999999) | random }}" alt="JFET transfer characteristic plot" class="plot-img">
+            </div>
+        </div>
+        {% endif %}
+
+        {% if transfer_rows %}
+        <div class="card">
+            <h2>Transfer Table</h2>
+            <table class="results">
+                <thead><tr><th>VGS</th><th>ID</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for row in transfer_rows %}
+                    <tr>
+                        <td>{{ row.vgs }}</td>
+                        <td>{{ row.id }}</td>
+                        <td>{{ row.status }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>
